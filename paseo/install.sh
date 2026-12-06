@@ -3,6 +3,7 @@
 # directory ($PASEO_HOME, default ~/.paseo).
 #
 #   ./install.sh [--home DIR] [--replace] [--reload] [--dry-run]
+#                [--tailscale-serve | --tailscale-serve-off]
 #
 # Live files are copies, never links: Paseo writes UI changes and the daemon
 # password (daemon.auth) into config.json, and those must not land in this repo.
@@ -24,11 +25,29 @@
 #
 # --replace  write the tracked config.json as is, keeping only live daemon.auth.
 # --reload   run `paseo reload` afterwards (otherwise run it yourself).
-# --dry-run  show diffs, write nothing.
+# --dry-run  show diffs, write nothing (tailscale is only queried, not changed).
+#
+# --tailscale-serve
+#   After installing (and reloading), serve the daemon over HTTPS on the
+#   tailnet: tailscale serve --bg --https=PORT http://127.0.0.1:PORT, where
+#   PORT is the port of the main daemon.listen address (6767), so clients use
+#   https://$PASEO_TAILNET_HOST:PORT and wss://$PASEO_TAILNET_HOST:PORT. The
+#   mapping persists in tailscaled across reboots; nothing is done if it is
+#   already in place. Needs PASEO_TAILNET_HOST to be this node's MagicDNS name
+#   and HTTPS certificates enabled for the tailnet. Refuses, before writing
+#   anything, if the main listener is not loopback, if daemon.listen also binds
+#   a non-loopback address on PORT (what the Paseo app's Tailscale toggle adds;
+#   it would collide with the serve listener), or if tailscale serve already
+#   has a different config on PORT.
+# --tailscale-serve-off
+#   Remove that mapping (tailscale serve --https=PORT off); refuses to touch a
+#   serve config on PORT that this script did not set up.
 #
 # The previous live config.json is kept as config.json.bak. Refuses to run if
 # tracked config.json carries daemon.auth.
 set -euo pipefail
+
+die() { echo "paseo: $*" >&2; exit 1; }
 
 here="$(cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd -P)"
 src="$here/config.json"
@@ -44,7 +63,12 @@ tailnet_host=${PASEO_TAILNET_HOST:-}
 tailnet_short=${tailnet_host%%.*}
 home="${PASEO_HOME:-$HOME/.paseo}"
 coi_home="${COI_HOME:-$HOME/.coi}"
-replace=0 reload=0 dry=0 changed=0
+replace=0 reload=0 dry=0 changed=0 serve=""
+
+set_serve() {
+  [[ -z $serve || $serve == "$1" ]] || { echo "--tailscale-serve and --tailscale-serve-off are exclusive" >&2; exit 2; }
+  serve=$1
+}
 
 while (($#)); do
   case "$1" in
@@ -52,7 +76,9 @@ while (($#)); do
     --replace) replace=1 ;;
     --reload)  reload=1 ;;
     --dry-run) dry=1 ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --tailscale-serve)     set_serve on ;;
+    --tailscale-serve-off) set_serve off ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -133,6 +159,110 @@ next="$(jq -n \
   --arg tailnet_short "$tailnet_short" \
   "$merge")"
 
+# Prints daemon.listen ("host:port[,host:port...]", a bare port meaning
+# 127.0.0.1) as "host port" lines, main listener first; prints nothing for a
+# socket or pipe. Paseo's default listen is 127.0.0.1:6767.
+listen_targets() {
+  local listen=${1:-127.0.0.1:6767} entry host entries
+  case $listen in unix://*|pipe://*|/*|"~"*|\\*) return 0 ;; esac
+  IFS=, read -ra entries <<<"$listen"
+  for entry in "${entries[@]}"; do
+    entry=${entry//[[:space:]]/}
+    [[ -n $entry ]] || continue
+    if [[ $entry =~ ^[0-9]+$ ]]; then
+      printf '127.0.0.1 %s\n' "$entry"
+      continue
+    fi
+    host=${entry%:*} host=${host#[} host=${host%]}
+    printf '%s %s\n' "${host:-127.0.0.1}" "${entry##*:}"
+  done
+}
+is_loopback() { [[ $1 == 127.* || $1 == localhost || $1 == ::1 ]]; }
+
+# Non-loopback entries of a daemon.listen value on port $2 (they would collide
+# with a tailscale serve listener on that port).
+listen_collisions() {
+  local h p
+  while read -r h p; do
+    [[ $p == "$2" ]] && ! is_loopback "$h" && printf '%s:%s\n' "$h" "$p"
+  done < <(listen_targets "$1" | tail -n +2)
+  return 0
+}
+
+# Where tailscale serve stands on $serve_port: absent, ours (HTTPS proxy of /
+# to $serve_target only, no funnel) or other.
+serve_state() {
+  local status
+  status="$(tailscale serve status --json)" || die "tailscale serve status failed"
+  jq -r --arg port "$serve_port" --arg key "$serve_key" --arg want "$serve_target" '
+    if .TCP[$port] == null then "absent"
+    elif .TCP[$port] == {HTTPS: true}
+         and (.Web[$key].Handlers // {}) == {"/": {Proxy: $want}}
+         and ((.AllowFunnel[$key] // false) | not)
+    then "ours"
+    else "other" end' <<<"$status"
+}
+serve_dump() {
+  tailscale serve status --json | jq --arg port "$serve_port" --arg key "$serve_key" \
+    '{TCP: {($port): .TCP[$port]}, Web: {($key): .Web[$key]}, AllowFunnel: {($key): .AllowFunnel[$key]}}' >&2
+}
+
+serve_port="" serve_target="" serve_key="" serve_action=""
+if [[ -n $serve ]]; then
+  flag="--tailscale-serve"; [[ $serve == off ]] && flag+="-off"
+  command -v tailscale >/dev/null || die "$flag needs the tailscale CLI"
+  [[ -n $tailnet_host ]] || die "$flag needs PASEO_TAILNET_HOST (see $here/paseo.env.example)"
+
+  listen="$(jq -r '.daemon.listen // ""' <<<"$next")"
+  main_host=""
+  read -r main_host serve_port < <(listen_targets "$listen") || true
+  [[ -n $serve_port ]] || die "daemon.listen (${listen:-default}) is not a TCP listener; tailscale serve needs one"
+  [[ $serve_port =~ ^[0-9]+$ ]] || die "cannot read a port from daemon.listen ($listen)"
+  case $main_host in
+    localhost) serve_target="http://127.0.0.1:$serve_port" ;;
+    *:*)       serve_target="http://[$main_host]:$serve_port" ;;
+    *)         serve_target="http://$main_host:$serve_port" ;;
+  esac
+
+  ts_status="$(tailscale status --json)" || die "tailscale status failed"
+  backend="$(jq -r '.BackendState // ""' <<<"$ts_status")"
+  [[ $backend == Running ]] || die "tailscale is not running (state: ${backend:-unknown})"
+  self_dns="$(jq -r '.Self.DNSName // "" | rtrimstr(".") | ascii_downcase' <<<"$ts_status")"
+  [[ ${tailnet_host,,} == "$self_dns" ]] ||
+    die "PASEO_TAILNET_HOST ($tailnet_host) is not this node's MagicDNS name (${self_dns:-none})"
+  serve_key="$self_dns:$serve_port"
+
+  state="$(serve_state)"
+  if [[ $serve == on ]]; then
+    is_loopback "$main_host" ||
+      die "the main daemon.listen address ($main_host:$serve_port) is not loopback; tailscale serve on port $serve_port needs the daemon on loopback only"
+    collisions="$(listen_collisions "$listen" "$serve_port")"
+    [[ -z $collisions ]] ||
+      die "daemon.listen also binds $(paste -sd, <<<"$collisions"), which collides with tailscale serve on port $serve_port; drop it from daemon.listen (or turn off Tailscale in the Paseo app)"
+    jq -e --arg h "$self_dns" '(.CertDomains // []) | map(ascii_downcase) | index($h) != null' <<<"$ts_status" >/dev/null ||
+      die "tailscale has no HTTPS certificate domain for $self_dns; enable MagicDNS and HTTPS certificates in the tailnet admin console"
+    case $state in
+      absent) serve_action=add ;;
+      ours)   serve_action=ok ;;
+      *)
+        echo "paseo: tailscale serve already has a different config on port $serve_port:" >&2
+        serve_dump
+        die "remove it first (tailscale serve --https=$serve_port off), then rerun"
+        ;;
+    esac
+  else
+    case $state in
+      absent) serve_action=none ;;
+      ours)   serve_action=remove ;;
+      *)
+        echo "paseo: tailscale serve config on port $serve_port is not the one $flag removes:" >&2
+        serve_dump
+        die "leaving it alone; remove it by hand if it should go (tailscale serve --https=$serve_port off)"
+        ;;
+    esac
+  fi
+fi
+
 if [[ "$(jq -S . <<<"$live")" == "$(jq -S . <<<"$next")" ]]; then
   echo "ok       $dest is up to date"
 else
@@ -204,4 +334,38 @@ fi
 
 if ((reload)); then
   if ((dry)); then echo "would: paseo reload"; else paseo reload; fi
+fi
+
+serve_run() {
+  local want=$1; shift
+  if ((dry)); then
+    echo "would: tailscale $*"
+    return 0
+  fi
+  tailscale "$@"
+  [[ "$(serve_state)" == "$want" ]] || { serve_dump; die "tailscale $* did not leave port $serve_port as expected ($want)"; }
+}
+
+case $serve_action in
+  ok)
+    echo "ok       tailscale serve https://$serve_key -> $serve_target"
+    ;;
+  add)
+    serve_run ours serve --bg --https="$serve_port" "$serve_target"
+    ((dry)) || echo "serving  https://$serve_key -> $serve_target"
+    ;;
+  remove)
+    serve_run absent serve --https="$serve_port" off
+    ((dry)) || echo "removed  tailscale serve https://$serve_key"
+    ;;
+  none)
+    echo "ok       tailscale serve has nothing on port $serve_port"
+    ;;
+esac
+
+if [[ $serve == on ]] && ! ((reload)); then
+  live_collisions="$(listen_collisions "$(jq -r '.daemon.listen // ""' <<<"$live")" "$serve_port")"
+  if [[ -n $live_collisions ]]; then
+    echo "note:    the running daemon may still listen on $(paste -sd, <<<"$live_collisions"); run paseo reload to drop it"
+  fi
 fi

@@ -239,6 +239,12 @@ Installed plugins and plugin settings are not tracked.
   `install.sh` expands them from `PASEO_TAILNET_HOST` (environment first, then the gitignored
   `paseo/paseo.env`; see `paseo/paseo.env.example`). If it is unset, those keys are skipped and the
   live values stay. Don't write the real hostname into any tracked file.
+- **Tailnet access is HTTPS through `tailscale serve`.** The daemon listens on loopback only
+  (`127.0.0.1:6767`); `install.sh --tailscale-serve` maps `https://$PASEO_TAILNET_HOST:6767` to
+  it (`tailscale serve --bg`, persisted by tailscaled), and `--tailscale-serve-off` removes it.
+  Don't put the tailnet address in `daemon.listen` (the Paseo app's Tailscale toggle does): it
+  collides with the serve listener on the same port, and `install.sh` refuses the flag while it is
+  there. The CORS origin `https://$PASEO_TAILNET_HOST:6767` assumes this port.
 - Provider `env` values are stored literally (no `${VAR}` expansion at daemon runtime; only
   `$PASEO_HOME`/`$COI_HOME`/`$HOME`/`$PASEO_TAILNET_*` are expanded at install time), so a provider
   that needs an API key does not belong in the tracked file.

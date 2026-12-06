@@ -52,6 +52,11 @@ What is tracked, and what is not:
   `daemon.cors.allowedOrigins` use `$PASEO_TAILNET_SHORTNAME` / `$PASEO_TAILNET_HOST`, which
   `install.sh` expands from `PASEO_TAILNET_HOST` (environment first, then `paseo/paseo.env`). If it
   is unset, those keys are skipped and the live values stay.
+- **Tailnet access**: HTTPS via `tailscale serve`, never a tailnet address in `daemon.listen`
+  (the Paseo app's Tailscale toggle adds one; it collides with the serve listener). The daemon
+  listens on `127.0.0.1:6767`; `install.sh --tailscale-serve` maps `https://<host>:6767` to it,
+  `--tailscale-serve-off` removes it. Both change tailscaled state, so run them only when asked
+  (`--dry-run` only queries).
 - **Not tracked**: installed plugins (`plugins`, `pluginsEnabled`), plugin settings and data,
   `agents.resumeOnStartup`, `agents.metadataGeneration`, and any `*-coi` provider (those come from
   a Paseo plugin).
