@@ -1,23 +1,189 @@
 {
   "version": 1,
   "daemon": {
+    "listen": "127.0.0.1:6767",
+    "hostnames": [
+      "$PASEO_TAILNET_SHORTNAME",
+      "$PASEO_TAILNET_HOST"
+    ],
+    "cors": {
+      "allowedOrigins": [
+        "https://app.paseo.sh",
+        "https://$PASEO_TAILNET_HOST:6767"
+      ]
+    },
     "mcp": {
       "injectIntoAgents": true
     },
+    "browserTools": {
+      "enabled": false
+    },
     "relay": {
       "enabled": false
-    }
+    },
+    "agentProfiles": [
+      {
+        "id": "agent_profile_mwu7vpby_n0clqnk2ieo",
+        "name": "WRK_MUSE_EMBER",
+        "icon": "terminal",
+        "provider": "muse",
+        "model": "muse-ember-1.0",
+        "modeId": "allowAll",
+        "thinkingOptionId": "max",
+        "notes": "For delegated coding tasks"
+      },
+      {
+        "id": "agent_profile_mx760hmj_wwrp52q7nuk",
+        "name": "WRK_OAI_SOL",
+        "provider": "codex",
+        "model": "gpt-6.2-sol",
+        "modeId": "full-access",
+        "thinkingOptionId": "medium",
+        "notes": "For delegated coding tasks"
+      },
+      {
+        "id": "agent_profile_mwbpoj2w_rkyaj258vr",
+        "name": "WRK_AGY_HYDROGEN",
+        "icon": "terminal",
+        "provider": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "modeId": "full-access",
+        "thinkingOptionId": "medium",
+        "notes": "For delegated coding tasks"
+      },
+      {
+        "id": "agent_profile_mwft5dss_khoxvoembp",
+        "name": "WRK_CLAUDE_HAIKU",
+        "icon": "terminal",
+        "provider": "claude",
+        "model": "claude-haiku-5-5",
+        "modeId": "bypassPermissions",
+        "thinkingOptionId": "high",
+        "notes": "For delegated coding tasks"
+      },
+      {
+        "id": "agent_profile_mwh9wf6w_j31sqgywqol",
+        "name": "WRK_CMD_GLM5.3F",
+        "icon": "terminal",
+        "provider": "omp",
+        "model": "commandcode/z-ai/glm-5.3-flash",
+        "modeId": "full",
+        "thinkingOptionId": "max",
+        "notes": "For delegated coding tasks"
+      },
+      {
+        "id": "agent_profile_mwou2sh7_sfzbgxksqrr",
+        "name": "WRK_CMD_DSV4.1F",
+        "icon": "terminal",
+        "provider": "omp",
+        "model": "commandcode/deepseek/deepseek-v4.1-flash",
+        "modeId": "full",
+        "thinkingOptionId": "max",
+        "notes": "For delegated coding tasks"
+      },
+      {
+        "id": "agent_profile_mx55xxq2_i1b223oqjo",
+        "name": "EXPL_MUSE_EMBER",
+        "icon": "search",
+        "provider": "muse",
+        "model": "muse-ember-1.0",
+        "modeId": "allowAll",
+        "thinkingOptionId": "max",
+        "notes": "Use for exploring codebases & docs. Agents spawned with this profile must not make any changes whatsoever."
+      },
+      {
+        "id": "agent_profile_mwitgxh9_ke3xw4d8o4",
+        "name": "EXPL_AGY_HYDROGEN",
+        "icon": "search",
+        "provider": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "modeId": "auto",
+        "thinkingOptionId": "low",
+        "notes": "Use for exploring codebases & docs. Agents spawned with this profile must not make any changes whatsoever."
+      },
+      {
+        "id": "agent_profile_mwf4eef3_6t5l1jpgdcf",
+        "name": "EXPL_CLAUDE_HAIKU",
+        "icon": "search",
+        "provider": "claude",
+        "model": "claude-haiku-5-5",
+        "modeId": "auto",
+        "thinkingOptionId": "medium",
+        "notes": "Use for exploring codebases & docs. Agents spawned with this profile must not make any changes whatsoever."
+      },
+      {
+        "id": "agent_profile_mxbmku0z_xq3mb4ybbsl",
+        "name": "EXPL_OAI",
+        "icon": "search",
+        "provider": "codex",
+        "model": "gpt-6.2-sol",
+        "modeId": "full-access",
+        "thinkingOptionId": "low",
+        "notes": "Use for exploring codebases & docs. Agents spawned with this profile must not make any changes whatsoever."
+      },
+      {
+        "id": "agent_profile_mwf4ncm9_wtcdu1nily8",
+        "name": "EXPL_CMD_DSV4.1F",
+        "icon": "search",
+        "provider": "omp",
+        "model": "commandcode/deepseek/deepseek-v4.1-flash",
+        "modeId": "write",
+        "thinkingOptionId": "auto",
+        "notes": "Use for exploring codebases & docs. Agents spawned with this profile must not make any changes whatsoever."
+      },
+      {
+        "id": "agent_profile_mwbn3lbo_b00666bshc",
+        "name": "ADV_AGY_NEON",
+        "icon": "sparkles",
+        "provider": "antigravity",
+        "model": "gemini-4-neon",
+        "modeId": "full-access",
+        "thinkingOptionId": "medium",
+        "notes": "Used for the /paseo-advisor skill when seeking help from paseo-advisor. A preferred pick for NON-Google models spawning an advisor agent session."
+      },
+      {
+        "id": "agent_profile_mwcqz9p4_z334s88n31c",
+        "name": "ADV_CLAUDE_OPUS",
+        "icon": "sparkles",
+        "provider": "claude",
+        "model": "claude-opus-5-5",
+        "modeId": "auto",
+        "thinkingOptionId": "medium",
+        "notes": "Used for the /paseo-advisor skill when seeking help from paseo-advisor. A preferred pick for NON-Anthropic models spawning an advisor agent session."
+      }
+    ]
   },
   "app": {
     "baseUrl": "https://app.paseo.sh"
   },
   "agents": {
     "providers": {
+      "antigravity": {
+        "enabled": true
+      },
       "codex": {
-        "enabled": false
+        "enabled": true
+      },
+      "copilot": {
+        "enabled": true
       },
       "muse": {
-        "enabled": false
+        "enabled": true
+      },
+      "omp": {
+        "enabled": true
+      },
+      "opencode": {
+        "enabled": true
+      },
+      "pi": {
+        "command": [
+          "/home/t/Dotfiles/harness-dots/pi/bash/vpi"
+        ],
+        "env": {
+          "PI_CODING_AGENT_DIR": "/home/t/Dotfiles/harness-dots/pi/agent"
+        },
+        "enabled": true
       },
       "pi-ctf": {
         "extends": "pi",
@@ -28,114 +194,6 @@
         "env": {
           "PI_CODING_AGENT_DIR": "/home/t/Dotfiles/harness-dots/pi/agent_ctf"
         }
-      },
-      "pi": {
-        "command": [
-          "/home/t/Dotfiles/harness-dots/pi/bash/vpi"
-        ],
-        "env": {
-          "PI_CODING_AGENT_DIR": "/home/t/Dotfiles/harness-dots/pi/agent"
-        }
-      },
-      "claude-coi": {
-        "extends": "claude",
-        "label": "Claude (coi)",
-        "description": "Claude Code wrapped with coi using the coi-default container image",
-        "command": [
-          "$PASEO_HOME/bin/claude-coi"
-        ],
-        "env": {
-          "CLAUDE_CONFIG_DIR": "$COI_HOME/state/claude"
-        },
-        "paseoTools": {
-          "enabled": false
-        }
-      },
-      "agy-coi": {
-        "extends": "acp",
-        "label": "Antigravity (coi)",
-        "description": "Antigravity CLI (ACP) wrapped with coi using the coi-agy container image",
-        "command": [
-          "$PASEO_HOME/bin/agy-coi"
-        ],
-        "options": {
-          "clientCapabilities": {
-            "fs": {
-              "readTextFile": false,
-              "writeTextFile": false
-            },
-            "terminal": false
-          }
-        },
-        "paseoTools": {
-          "enabled": false
-        }
-      },
-      "claude-coi-desktop": {
-        "extends": "claude",
-        "label": "Claude (coi desktop)",
-        "description": "Claude Code wrapped with coi using the coi-desktop container image with computer use",
-        "command": [
-          "$PASEO_HOME/bin/claude-coi"
-        ],
-        "env": {
-          "CLAUDE_CONFIG_DIR": "$COI_HOME/state/claude",
-          "PASEO_COI_PROFILE": "claude-desktop",
-          "PASEO_COI_MCP_CONFIG": "/etc/desktop/claude-mcp.json"
-        },
-        "paseoTools": {
-          "enabled": false
-        }
-      },
-      "agy-coi-desktop": {
-        "extends": "acp",
-        "label": "Antigravity (coi desktop)",
-        "description": "Antigravity CLI (ACP) wrapped with coi using the coi-agy-desktop container image with computer use",
-        "command": [
-          "$PASEO_HOME/bin/agy-coi"
-        ],
-        "env": {
-          "PASEO_COI_PROFILE": "agy-desktop",
-          "PASEO_COI_DESKTOP_MCP": "1"
-        },
-        "options": {
-          "clientCapabilities": {
-            "fs": {
-              "readTextFile": false,
-              "writeTextFile": false
-            },
-            "terminal": false
-          }
-        },
-        "paseoTools": {
-          "enabled": false
-        }
-      },
-      "commandcode-coi-desktop": {
-        "extends": "acp",
-        "label": "Command Code (coi desktop)",
-        "description": "Command Code CLI (ACP) wrapped with coi using the coi-agy-desktop container image with computer use",
-        "command": [
-          "$PASEO_HOME/bin/agy-coi"
-        ],
-        "env": {
-          "PASEO_COI_PROFILE": "commandcode-desktop",
-          "PASEO_COI_ACP_ARGV": "[\"cmd\",\"acp\"]",
-          "PASEO_COI_FORWARD_ENV": "",
-          "PASEO_COI_STRIP_THOUGHT_LEVEL": "0"
-        },
-        "options": {
-          "clientCapabilities": {
-            "fs": {
-              "readTextFile": false,
-              "writeTextFile": false
-            },
-            "terminal": false
-          }
-        },
-        "paseoTools": {
-          "enabled": false
-        }
       }
     }
   },
@@ -144,7 +202,12 @@
       "enabled": true
     },
     "voiceMode": {
-      "enabled": true
+      "enabled": true,
+      "tts": {
+        "provider": "local",
+        "model": "kokoro-en-v0_19",
+        "speed": 1.25
+      }
     }
   }
 }

@@ -4,7 +4,7 @@ Tracked [coi](https://github.com/coipond/coi) profiles installed into `$COI_HOME
 
 ## Ownership
 
-`coi/` owns container image definitions, sandbox policies, `forward_env`, `[[credentials]]`, and container-mounted agent state (`$COI_HOME/state/<name>/`). Paseo adapters in [../paseo/](../paseo/README.md) invoke these profiles with `coi run --profile <name>`. See [../AGENTS.md](../AGENTS.md#custom-coi-providers-what-coi-owns-vs-what-paseo-owns).
+`coi/` owns container image definitions, sandbox policies, `forward_env`, `[[credentials]]`, and container-mounted agent state (`$COI_HOME/state/<name>/`). `paseo/` tracks no `coi` providers; use the profiles with `coi shell --profile <name>` or `coi-desktop run`. See [../AGENTS.md](../AGENTS.md#coi-and-paseo).
 
 ## Layout
 
@@ -100,7 +100,7 @@ Logins entered in a running agent container live only in that container.
 Verified end to end (2026-11-13):
 
 - `coi build` of `coi-desktop` and `coi-agy-desktop`; desktop units, Selkies basic auth and the published port in real `coi run` sessions.
-- All three Paseo providers (`claude-coi-desktop`, `agy-coi-desktop`, `commandcode-coi-desktop`): each loads the `desktop` MCP tools, opens Chromium from a shell, takes a screenshot of the page, and receives the login/2FA/CAPTCHA handover instructions from its global memory file.
+- All three desktop agent profiles, then launched through Paseo providers since removed from `paseo/` (`claude-desktop`, `agy-desktop`, `commandcode-desktop`): each loads the `desktop` MCP tools, opens Chromium from a shell, takes a screenshot of the page, and receives the login/2FA/CAPTCHA handover instructions from its global memory file.
 - Three providers in parallel on one workspace: separate containers, host ports and passwords, all listed by `coi-desktop url`.
 - `seed login` (Chromium runs on the writable seed; closing it ends the session and leaves no lock) and `seed import` against the host keyring; a cookie imported from host Chromium 155 is sent by container Chromium 156.
 - Named seeds verified with real `coi` (read-only and writable attach).

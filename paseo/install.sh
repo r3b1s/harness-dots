@@ -9,6 +9,12 @@
 #
 # Default: deep-merge tracked config.json over the live one ($PASEO_HOME,
 # $COI_HOME and $HOME placeholders in config.json are expanded to target paths).
+# $PASEO_TAILNET_HOST (e.g. machine.tailnet-name.ts.net) and
+# $PASEO_TAILNET_SHORTNAME (its first label) are expanded from the environment
+# or from paseo.env next to this script (see paseo.env.example); a variable
+# already set in the environment wins over the file. If PASEO_TAILNET_HOST is
+# unset, every key whose value still references it (daemon.hostnames,
+# daemon.cors) is left out, so the live values stay as they are.
 # Objects merge key by key; arrays of objects that all carry an "id"
 # (daemon.agentProfiles, daemon.terminalProfiles) merge by id; anything else
 # takes the tracked value. Whatever exists only in the live file (password,
@@ -26,6 +32,16 @@ set -euo pipefail
 
 here="$(cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd -P)"
 src="$here/config.json"
+env_file="$here/paseo.env"
+
+if [[ -f $env_file ]]; then
+  preset_tailnet_host=${PASEO_TAILNET_HOST-}
+  # shellcheck disable=SC1090
+  set -a; source "$env_file"; set +a
+  [[ -n $preset_tailnet_host ]] && PASEO_TAILNET_HOST=$preset_tailnet_host
+fi
+tailnet_host=${PASEO_TAILNET_HOST:-}
+tailnet_short=${tailnet_host%%.*}
 home="${PASEO_HOME:-$HOME/.paseo}"
 coi_home="${COI_HOME:-$HOME/.coi}"
 replace=0 reload=0 dry=0 changed=0
@@ -36,7 +52,7 @@ while (($#)); do
     --replace) replace=1 ;;
     --reload)  reload=1 ;;
     --dry-run) dry=1 ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -68,6 +84,10 @@ else
   live='{}'
 fi
 
+if [[ -z $tailnet_host ]] && grep -q '\$PASEO_TAILNET_' "$src"; then
+  echo "paseo: PASEO_TAILNET_HOST unset (see $here/paseo.env.example); keeping live daemon.hostnames and daemon.cors" >&2
+fi
+
 # shellcheck disable=SC2016  # jq program, not shell expansion
 merge='
   def render($paseo_home; $coi_home; $user_home):
@@ -76,6 +96,16 @@ merge='
               | split("$COI_HOME") | join($coi_home)
               | split("$HOME") | join($user_home)
          else . end);
+  def unresolved: [.. | strings | select(contains("$PASEO_TAILNET_"))] | length > 0;
+  def tailnet($host; $short):
+    if $host == "" then
+      walk(if type == "object" then with_entries(select(.value | unresolved | not)) else . end)
+    else
+      walk(if type == "string"
+           then split("$PASEO_TAILNET_HOST") | join($host)
+                | split("$PASEO_TAILNET_SHORTNAME") | join($short)
+           else . end)
+    end;
   def ided: type == "array" and length > 0 and all(.[]; type == "object" and has("id"));
   def merge($a; $b):
     if ($a | type) == "object" and ($b | type) == "object" then
@@ -85,7 +115,7 @@ merge='
         if any(.[]; .id == $e.id) then map(if .id == $e.id then merge(.; $e) else . end)
         else . + [$e] end)
     else $b end;
-  ($s[0] | render($paseo_home; $coi_home; $user_home)) as $src |
+  ($s[0] | render($paseo_home; $coi_home; $user_home) | tailnet($tailnet_host; $tailnet_short)) as $src |
   if $replace then
     $src + (if $live.daemon.auth? != null
             then {daemon: (($src.daemon // {}) + {auth: $live.daemon.auth})} else {} end)
@@ -99,6 +129,8 @@ next="$(jq -n \
   --arg paseo_home "$home" \
   --arg coi_home "$coi_home" \
   --arg user_home "$HOME" \
+  --arg tailnet_host "$tailnet_host" \
+  --arg tailnet_short "$tailnet_short" \
   "$merge")"
 
 if [[ "$(jq -S . <<<"$live")" == "$(jq -S . <<<"$next")" ]]; then

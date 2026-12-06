@@ -397,7 +397,6 @@ def cmd_status(_args: argparse.Namespace) -> None:
             "       coi-desktop seed import NAME           (copies & re-encrypts cookies from a host Chromium profile)\n"
             "  2. Launch with a seed:\n"
             "       coi-desktop run --seed NAME -- shell --profile claude-desktop\n"
-            '     Or set "PASEO_COI_SEED": "NAME" in a Paseo provider\'s env.\n'
             "\nNote:\n"
             "  - A seed is readable by every session started with it; keep one seed per purpose.\n"
             "    Seeds live in COI_HOME/state, outside the repo and never tracked by git.\n"
