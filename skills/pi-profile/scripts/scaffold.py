@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scaffold a Pi profile in harness-dots/pi/: profile dir, own settings.json, bash entry point.
 
-    scaffold.py NAME --label "video producer" [--skill DIR ...] [--mcp copy|none]
+    scaffold.py NAME --label "research assistant" [--skill DIR ...] [--mcp copy|none]
                 [--env NAME=value ...] [--copy-auth] [--dry-run]
 
 NAME gives the profile dir pi/agent_<name> and the command pi-<name>. Stdlib only.

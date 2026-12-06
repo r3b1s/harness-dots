@@ -32,7 +32,7 @@ harness-dots/
 │   ├── copy-auth.sh     copies auth.json / models.json from one profile into others
 │   ├── agent/           profile dirs: each one *is* a PI_CODING_AGENT_DIR, with its own settings.json
 │   ├── agent_<name>/
-│   └── bash/            _launch.bash, rc.bash, entry points (vpi, pi-ctf, pi-producer)
+│   └── bash/            _launch.bash, rc.bash, entry points (vpi, pi-ctf)
 ├── omp/                 omp's config root (PI_CONFIG_DIR points here)
 │   ├── .gitignore       allowlist: only authored config is trackable
 │   ├── agent/           default profile

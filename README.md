@@ -12,7 +12,6 @@ Each harness has entry points in `<harness>/bash/`:
 |---|---|---|
 | `vpi` | pi | `pi/agent`, no appended prompt |
 | `pi-ctf` | pi | `pi/agent_ctf` + `system-prompts/append_ctf_0.md` |
-| `pi-producer` | pi | `pi/agent_producer` + `system-prompts/append_producer_0.md` |
 | `vomp` | omp | `omp/agent` (omp's default profile), no appended prompt |
 
 Use them either way:

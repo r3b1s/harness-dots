@@ -126,12 +126,12 @@ on line 3. Use `scaffold.py` instead of writing the file by hand; it renders exa
 ## Workflow
 
 1. **Gather**: a short `name` (lowercase, hyphens ok; it becomes the command and Paseo provider id
-   `pi-<name>`), a `label` for the header ("video producer"), what the agent is for, which skills it
+   `pi-<name>`), a `label` for the header ("research assistant"), what the agent is for, which skills it
    should bundle (and where from), which extensions it should install, whether it should get an
    `mcp.json`, and any per-profile environment variables. If the purpose is clear from the request,
    pick the defaults below and say so instead of asking.
 2. **Author the system prompt** to `system-prompts/append_<name>_0.md` *before* scaffolding (the
-   script refuses to proceed without it). Read `append_ctf_0.md` and `append_producer_0.md` for
+   script refuses to proceed without it). Read `append_ctf_0.md` for
    tone. Write it as an **append** to Pi's default coding prompt, so it describes the role, not the
    harness. Good structure: one-paragraph role and who the user is to it; tooling and defaults
    (name the bundled skill and say to load it first); working style (verify output, keep originals
@@ -141,7 +141,7 @@ on line 3. Use `scaffold.py` instead of writing the file by hand; it renders exa
 
    ```bash
    python3 ~/Dotfiles/harness-dots/skills/pi-profile/scripts/scaffold.py NAME \
-     --label "video producer" \
+     --label "research assistant" \
      --skill /path/to/skill-dir [--skill ...] \
      [--mcp copy] [--env NAME=value ...] [--copy-auth] [--dry-run]
    ```
