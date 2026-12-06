@@ -1,14 +1,4 @@
 {
   "mcpServers": {
-    "agent-browser": {
-      "command": "agent-browser",
-      "args": [
-        "mcp",
-        "--tools",
-        "all"
-      ],
-      "directTools": false,
-      "enabled": false
-    }
   }
 }
